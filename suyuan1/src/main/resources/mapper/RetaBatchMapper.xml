@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gdou.suyuan1.mapper.RetaBatchMapper">
+    <resultMap id="RetaBatchMap" type="com.gdou.suyuan1.entity.RetaBatch">
+        <id property="rbId" column="rb_id"/>
+        <result property="batchId" column="batch_id"/>
+        <result property="retaId" column="reta_id"/>
+        <result property="wbId" column="wb_id"/>
+        <result property="type" column="type"/>
+        <result property="batchDate" column="batch_date" jdbcType="DATE"/>
+        <result property="sourceId" column="source_id"/>
+        <result property="sourceQr" column="source_qr" jdbcType="LONGVARCHAR"/>
+        <result property="state" column="state"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        rb_id, batch_id, reta_id, wb_id, type, batch_date, source_id, source_qr, state
+    </sql>
+
+    <select id="selectById" parameterType="int" resultMap="RetaBatchMap">
+        select <include refid="Base_Column_List"/> from reta_batch where rb_id = #{rbId}
+    </select>
+
+    <select id="selectByBatchId" parameterType="string" resultMap="RetaBatchMap">
+        select <include refid="Base_Column_List"/> from reta_batch where batch_id = #{batchId}
+    </select>
+
+    <select id="selectBySourceId" parameterType="string" resultMap="RetaBatchMap">
+        select <include refid="Base_Column_List"/> from reta_batch where source_id = #{sourceId}
+    </select>
+
+    <select id="selectAll" resultMap="RetaBatchMap">
+        select <include refid="Base_Column_List"/> from reta_batch
+    </select>
+
+    <select id="selectByRetaAndState" resultMap="RetaBatchMap">
+        select <include refid="Base_Column_List"/>
+        from reta_batch
+        where reta_id = #{retaId}
+        <if test="state != null">
+            and state = #{state}
+        </if>
+    </select>
+
+    <select id="selectByRetaAndStatePaged" resultMap="RetaBatchMap">
+        select <include refid="Base_Column_List"/>
+        from reta_batch
+        where reta_id = #{retaId}
+        <if test="state != null"> and state = #{state}</if>
+        <choose>
+            <when test="sortBy == 'batch_date'">order by batch_date</when>
+            <when test="sortBy == 'batch_id'">order by batch_id</when>
+            <otherwise>order by rb_id</otherwise>
+        </choose>
+        <choose>
+            <when test="order == 'desc'"> desc</when>
+            <otherwise> asc</otherwise>
+        </choose>
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="countByRetaAndState" resultType="int">
+        select count(1) from reta_batch where reta_id = #{retaId}
+        <if test="state != null"> and state = #{state}</if>
+    </select>
+
+    <update id="updateState">
+        update reta_batch set state = #{state} where rb_id = #{rbId}
+    </update>
+
+    <!-- 上游(批发)查看下游(零售)待确认列表，按零售企业名称模糊 -->
+    <select id="selectForUpstreamConfirmByWhol" resultType="map">
+        select rb.*, ni.name as downstreamName, wb.batch_id as upstreamBatchId, rb.rb_id as id
+        from reta_batch rb
+        join node_info ni on ni.node_id = rb.reta_id
+        left join whol_batch wb on wb.wb_id = rb.wb_id
+        where rb.wb_id in (
+            select wb.wb_id from whol_batch wb where wb.whol_id = #{wholId} and wb.state = 2
+        )
+        <if test="state != null"> and rb.state = #{state}</if>
+        <if test="name != null and name != ''"> and ni.name like concat('%', #{name}, '%')</if>
+        order by rb.rb_id desc
+        limit #{limit} offset #{offset}
+    </select>
+    <select id="countForUpstreamConfirmByWhol" resultType="int">
+        select count(1)
+        from reta_batch rb
+        join node_info ni on ni.node_id = rb.reta_id
+        where rb.wb_id in (
+            select wb.wb_id from whol_batch wb where wb.whol_id = #{wholId} and wb.state = 2
+        )
+        <if test="state != null"> and rb.state = #{state}</if>
+        <if test="name != null and name != ''"> and ni.name like concat('%', #{name}, '%')</if>
+    </select>
+
+    <insert id="insert" parameterType="com.gdou.suyuan1.entity.RetaBatch" useGeneratedKeys="true" keyProperty="rbId">
+        insert into reta_batch (batch_id, reta_id, wb_id, type, batch_date, source_id, source_qr, state)
+        values (#{batchId}, #{retaId}, #{wbId}, #{type}, #{batchDate}, #{sourceId}, #{sourceQr}, #{state})
+    </insert>
+
+    <update id="updateById" parameterType="com.gdou.suyuan1.entity.RetaBatch">
+        update reta_batch
+        <set>
+            <if test="batchId != null">batch_id = #{batchId},</if>
+            <if test="retaId != null">reta_id = #{retaId},</if>
+            <if test="wbId != null">wb_id = #{wbId},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="batchDate != null">batch_date = #{batchDate},</if>
+            <if test="sourceId != null">source_id = #{sourceId},</if>
+            <if test="sourceQr != null">source_qr = #{sourceQr},</if>
+            <if test="state != null">state = #{state},</if>
+        </set>
+        where rb_id = #{rbId}
+    </update>
+
+    <delete id="deleteById" parameterType="int">
+        delete from reta_batch where rb_id = #{rbId}
+    </delete>
+
+    <select id="getMaxBatchIdByPrefix" parameterType="string" resultType="string">
+        select MAX(batch_id) 
+        from reta_batch 
+        where batch_id like CONCAT(#{prefix}, '%')
+    </select>
+</mapper>
+

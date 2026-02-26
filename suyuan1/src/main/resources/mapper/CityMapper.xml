@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gdou.suyuan1.mapper.CityMapper">
+    <resultMap id="CityMap" type="com.gdou.suyuan1.entity.City">
+        <id property="cityId" column="city_id"/>
+        <result property="cityName" column="city_name"/>
+        <result property="provId" column="prov_id"/>
+        <result property="remarks" column="remarks"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        city_id, city_name, prov_id, remarks
+    </sql>
+
+    <select id="selectById" parameterType="int" resultMap="CityMap">
+        select <include refid="Base_Column_List"/> from city where city_id = #{cityId}
+    </select>
+
+    <select id="selectAll" resultMap="CityMap">
+        select <include refid="Base_Column_List"/> from city
+    </select>
+
+    <insert id="insert" parameterType="com.gdou.suyuan1.entity.City" useGeneratedKeys="true" keyProperty="cityId">
+        insert into city (city_name, prov_id, remarks)
+        values (#{cityName}, #{provId}, #{remarks})
+    </insert>
+
+    <update id="updateById" parameterType="com.gdou.suyuan1.entity.City">
+        update city
+        set city_name = #{cityName}, prov_id = #{provId}, remarks = #{remarks}
+        where city_id = #{cityId}
+    </update>
+
+    <delete id="deleteById" parameterType="int">
+        delete from city where city_id = #{cityId}
+    </delete>
+
+    <select id="selectByProv" resultMap="CityMap">
+        select <include refid="Base_Column_List"/> from city where prov_id = #{provId}
+    </select>
+</mapper>
+

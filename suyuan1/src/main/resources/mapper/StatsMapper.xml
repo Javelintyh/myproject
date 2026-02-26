@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gdou.suyuan1.mapper.StatsMapper">
+
+    <select id="countByProv" resultType="map">
+        select p.prov_name as name, count(n.node_id) as value
+        from province p
+        left join node_info n on n.prov_id = p.prov_id
+        group by p.prov_id, p.prov_name
+        order by value desc
+    </select>
+
+    <select id="countByType" resultType="map">
+        select n.type as name, count(n.node_id) as value
+        from node_info n
+        group by n.type
+        order by value desc
+    </select>
+
+    <select id="countMonthly" resultType="map">
+        select '2024-10' as name, count(1) as value
+        from node_info n
+        where n.type > 0
+        group by '2024-10'
+        order by name asc
+    </select>
+
+</mapper>
+
+
+
+
+
+
+
+
+
+
+
+
+

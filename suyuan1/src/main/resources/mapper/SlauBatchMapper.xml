@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gdou.suyuan1.mapper.SlauBatchMapper">
+    <resultMap id="SlauBatchMap" type="com.gdou.suyuan1.entity.SlauBatch">
+        <id property="sbId" column="sb_id"/>
+        <result property="batchId" column="batch_id"/>
+        <result property="slauId" column="slau_id"/>
+        <result property="fbId" column="fb_id"/>
+        <result property="type" column="type"/>
+        <result property="quaId" column="qua_id"/>
+        <result property="testName" column="test_name"/>
+        <result property="batchDate" column="batch_date" jdbcType="DATE"/>
+        <result property="state" column="state"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        sb_id, batch_id, slau_id, fb_id, type, qua_id, test_name, batch_date, state
+    </sql>
+
+    <select id="selectById" parameterType="int" resultMap="SlauBatchMap">
+        select <include refid="Base_Column_List"/> from slau_batch where sb_id = #{sbId}
+    </select>
+
+    <select id="selectByBatchId" parameterType="string" resultMap="SlauBatchMap">
+        select <include refid="Base_Column_List"/> from slau_batch where batch_id = #{batchId}
+    </select>
+
+    <select id="selectAll" resultMap="SlauBatchMap">
+        select <include refid="Base_Column_List"/> from slau_batch
+    </select>
+
+    <select id="selectBySlauAndState" resultMap="SlauBatchMap">
+        select <include refid="Base_Column_List"/>
+        from slau_batch
+        where slau_id = #{slauId}
+        <if test="state != null">
+            and state = #{state}
+        </if>
+    </select>
+
+    <select id="selectBySlauAndStatePaged" resultMap="SlauBatchMap">
+        select <include refid="Base_Column_List"/>
+        from slau_batch
+        where slau_id = #{slauId}
+        <if test="state != null">
+            and state = #{state}
+        </if>
+        <choose>
+            <when test="sortBy == 'batch_date'">order by batch_date</when>
+            <when test="sortBy == 'batch_id'">order by batch_id</when>
+            <otherwise>order by sb_id</otherwise>
+        </choose>
+        <choose>
+            <when test="order == 'desc'"> desc</when>
+            <otherwise> asc</otherwise>
+        </choose>
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="countBySlauAndState" resultType="int">
+        select count(1) from slau_batch where slau_id = #{slauId}
+        <if test="state != null"> and state = #{state}</if>
+    </select>
+
+    <select id="selectBySlauId" resultMap="SlauBatchMap">
+        select <include refid="Base_Column_List"/> from slau_batch where slau_id = #{slauId}
+    </select>
+
+    <update id="updateState">
+        update slau_batch set state = #{state} where sb_id = #{sbId}
+    </update>
+
+    <!-- 上游(养殖)查看下游(屠宰)待确认列表，按屠宰企业名称模糊 -->
+    <select id="selectForUpstreamConfirmByFarm" resultType="map">
+        select sb.*, ni.name as downstreamName, fb.batch_id as upstreamBatchId, sb.sb_id as id
+        from slau_batch sb
+        join node_info ni on ni.node_id = sb.slau_id
+        left join farm_batch fb on fb.fb_id = sb.fb_id
+        where sb.fb_id in (
+            select fb.fb_id from farm_batch fb where fb.farm_id = #{farmId} and fb.state = 2
+        )
+        <if test="state != null"> and sb.state = #{state}</if>
+        <if test="name != null and name != ''"> and ni.name like concat('%', #{name}, '%')</if>
+        order by sb.sb_id desc
+        limit #{limit} offset #{offset}
+    </select>
+    <select id="countForUpstreamConfirmByFarm" resultType="int">
+        select count(1)
+        from slau_batch sb
+        join node_info ni on ni.node_id = sb.slau_id
+        where sb.fb_id in (
+            select fb.fb_id from farm_batch fb where fb.farm_id = #{farmId} and fb.state = 2
+        )
+        <if test="state != null"> and sb.state = #{state}</if>
+        <if test="name != null and name != ''"> and ni.name like concat('%', #{name}, '%')</if>
+    </select>
+
+    <insert id="insert" parameterType="com.gdou.suyuan1.entity.SlauBatch" useGeneratedKeys="true" keyProperty="sbId">
+        insert into slau_batch (batch_id, slau_id, fb_id, type, qua_id, test_name, batch_date, state)
+        values (#{batchId}, #{slauId}, #{fbId}, #{type}, #{quaId}, #{testName}, #{batchDate}, #{state})
+    </insert>
+
+    <update id="updateById" parameterType="com.gdou.suyuan1.entity.SlauBatch">
+        update slau_batch
+        <set>
+            <if test="batchId != null">batch_id = #{batchId},</if>
+            <if test="slauId != null">slau_id = #{slauId},</if>
+            <if test="fbId != null">fb_id = #{fbId},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="quaId != null">qua_id = #{quaId},</if>
+            <if test="testName != null">test_name = #{testName},</if>
+            <if test="batchDate != null">batch_date = #{batchDate},</if>
+            <if test="state != null">state = #{state},</if>
+        </set>
+        where sb_id = #{sbId}
+    </update>
+
+    <delete id="deleteById" parameterType="int">
+        delete from slau_batch where sb_id = #{sbId}
+    </delete>
+
+    <select id="getMaxBatchIdByPrefix" parameterType="string" resultType="string">
+        select MAX(batch_id) 
+        from slau_batch 
+        where batch_id like CONCAT(#{prefix}, '%')
+    </select>
+</mapper>
+

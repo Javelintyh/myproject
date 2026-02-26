@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gdou.suyuan1.mapper.NodeInfoMapper">
+    <resultMap id="NodeInfoMap" type="com.gdou.suyuan1.entity.NodeInfo">
+        <id property="nodeId" column="node_id"/>
+        <result property="code" column="code"/>
+        <result property="password" column="password"/>
+        <result property="name" column="name"/>
+        <result property="type" column="type"/>
+        <result property="provId" column="prov_id"/>
+        <result property="cityId" column="city_id"/>
+        <result property="address" column="address"/>
+        <result property="businessId" column="business_id"/>
+        <result property="epId" column="ep_id"/>
+        <result property="aqId" column="aq_id"/>
+        <result property="cirId" column="cir_id"/>
+        <result property="operId" column="oper_id"/>
+        <result property="corporation" column="corporation"/>
+        <result property="telephone" column="telephone"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        node_id, code, password, name, type, prov_id, city_id, address,
+        business_id, ep_id, aq_id, cir_id, oper_id, corporation, telephone
+    </sql>
+
+    <select id="selectById" parameterType="int" resultMap="NodeInfoMap">
+        select <include refid="Base_Column_List"/> from node_info where node_id = #{nodeId}
+    </select>
+
+    <select id="selectByCode" parameterType="string" resultMap="NodeInfoMap">
+        select <include refid="Base_Column_List"/> from node_info where code = #{code}
+    </select>
+
+    <select id="selectAll" resultMap="NodeInfoMap">
+        select <include refid="Base_Column_List"/> from node_info
+    </select>
+
+    <insert id="insert" parameterType="com.gdou.suyuan1.entity.NodeInfo" useGeneratedKeys="true" keyProperty="nodeId">
+        insert into node_info (
+            code, password, name, type, prov_id, city_id, address,
+            business_id, ep_id, aq_id, cir_id, oper_id, corporation, telephone
+        ) values (
+            #{code}, #{password}, #{name}, #{type}, #{provId}, #{cityId}, #{address},
+            #{businessId}, #{epId}, #{aqId}, #{cirId}, #{operId}, #{corporation}, #{telephone}
+        )
+    </insert>
+
+    <update id="updateById" parameterType="com.gdou.suyuan1.entity.NodeInfo">
+        update node_info set
+            code = #{code}, password = #{password}, name = #{name}, type = #{type},
+            prov_id = #{provId}, city_id = #{cityId}, address = #{address},
+            business_id = #{businessId}, ep_id = #{epId}, aq_id = #{aqId},
+            cir_id = #{cirId}, oper_id = #{operId}, corporation = #{corporation}, telephone = #{telephone}
+        where node_id = #{nodeId}
+    </update>
+
+    <delete id="deleteById" parameterType="int">
+        delete from node_info where node_id = #{nodeId}
+    </delete>
+
+    <select id="selectByRegionAndType" resultMap="NodeInfoMap">
+        select <include refid="Base_Column_List"/>
+        from node_info
+        where 1=1
+        <if test="provId != null"> and prov_id = #{provId}</if>
+        <if test="cityId != null"> and city_id = #{cityId}</if>
+        <if test="type != null"> and type = #{type}</if>
+    </select>
+
+    <select id="selectPagedByQuery" resultMap="NodeInfoMap">
+        select <include refid="Base_Column_List"/>
+        from node_info
+        where 1=1
+        <if test="provId != null"> and prov_id = #{provId}</if>
+        <if test="cityId != null"> and city_id = #{cityId}</if>
+        <if test="type != null"> and type = #{type}</if>
+        <if test="name != null and name != ''"> and name like concat('%', #{name}, '%')</if>
+        order by node_id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="countByQuery" resultType="int">
+        select count(1)
+        from node_info
+        where 1=1
+        <if test="provId != null"> and prov_id = #{provId}</if>
+        <if test="cityId != null"> and city_id = #{cityId}</if>
+        <if test="type != null"> and type = #{type}</if>
+        <if test="name != null and name != ''"> and name like concat('%', #{name}, '%')</if>
+    </select>
+</mapper>
+

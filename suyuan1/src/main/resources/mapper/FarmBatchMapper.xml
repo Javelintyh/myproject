@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gdou.suyuan1.mapper.FarmBatchMapper">
+    <resultMap id="FarmBatchMap" type="com.gdou.suyuan1.entity.FarmBatch">
+        <id property="fbId" column="fb_id"/>
+        <result property="batchId" column="batch_id"/>
+        <result property="farmId" column="farm_id"/>
+        <result property="type" column="type"/>
+        <result property="acqId" column="acq_id"/>
+        <result property="testName" column="test_name"/>
+        <result property="batchDate" column="batch_date" jdbcType="DATE"/>
+        <result property="state" column="state"/>
+        <result property="publish" column="publish"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        fb_id, batch_id, farm_id, type, acq_id, test_name, batch_date, state, publish
+    </sql>
+
+    <select id="selectById" parameterType="int" resultMap="FarmBatchMap">
+        select <include refid="Base_Column_List"/> from farm_batch where fb_id = #{fbId}
+    </select>
+
+    <select id="selectByBatchId" parameterType="string" resultMap="FarmBatchMap">
+        select <include refid="Base_Column_List"/> from farm_batch where batch_id = #{batchId}
+    </select>
+
+    <select id="selectAll" resultMap="FarmBatchMap">
+        select <include refid="Base_Column_List"/> from farm_batch
+    </select>
+
+    <insert id="insert" parameterType="com.gdou.suyuan1.entity.FarmBatch" useGeneratedKeys="true" keyProperty="fbId">
+        insert into farm_batch (batch_id, farm_id, type, acq_id, test_name, batch_date, state, publish)
+        values (#{batchId}, #{farmId}, #{type}, #{acqId}, #{testName}, #{batchDate}, #{state}, #{publish})
+    </insert>
+
+    <update id="updateById" parameterType="com.gdou.suyuan1.entity.FarmBatch">
+        update farm_batch
+        <set>
+            <if test="batchId != null">batch_id = #{batchId},</if>
+            <if test="farmId != null">farm_id = #{farmId},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="acqId != null">acq_id = #{acqId},</if>
+            <if test="testName != null">test_name = #{testName},</if>
+            <if test="batchDate != null">batch_date = #{batchDate},</if>
+            <if test="state != null">state = #{state},</if>
+            <if test="publish != null">publish = #{publish},</if>
+        </set>
+        where fb_id = #{fbId}
+    </update>
+
+    <delete id="deleteById" parameterType="int">
+        delete from farm_batch where fb_id = #{fbId}
+    </delete>
+
+    <select id="selectByFarmId" resultMap="FarmBatchMap">
+        select <include refid="Base_Column_List"/>
+        from farm_batch where farm_id = #{farmId}
+    </select>
+
+    <select id="getMaxBatchIdByPrefix" parameterType="string" resultType="string">
+        select MAX(batch_id) 
+        from farm_batch 
+        where batch_id like CONCAT(#{prefix}, '%')
+    </select>
+</mapper>
+

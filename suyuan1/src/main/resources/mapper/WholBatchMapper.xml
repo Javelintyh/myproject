@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gdou.suyuan1.mapper.WholBatchMapper">
+    <resultMap id="WholBatchMap" type="com.gdou.suyuan1.entity.WholBatch">
+        <id property="wbId" column="wb_id"/>
+        <result property="batchId" column="batch_id"/>
+        <result property="wholId" column="whol_id"/>
+        <result property="sbId" column="sb_id"/>
+        <result property="type" column="type"/>
+        <result property="batchDate" column="batch_date" jdbcType="DATE"/>
+        <result property="state" column="state"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        wb_id, batch_id, whol_id, sb_id, type, batch_date, state
+    </sql>
+
+    <select id="selectById" parameterType="int" resultMap="WholBatchMap">
+        select <include refid="Base_Column_List"/> from whol_batch where wb_id = #{wbId}
+    </select>
+
+    <select id="selectByBatchId" parameterType="string" resultMap="WholBatchMap">
+        select <include refid="Base_Column_List"/> from whol_batch where batch_id = #{batchId}
+    </select>
+
+    <select id="selectAll" resultMap="WholBatchMap">
+        select <include refid="Base_Column_List"/> from whol_batch
+    </select>
+
+    <select id="selectByWholId" resultMap="WholBatchMap">
+        select <include refid="Base_Column_List"/> from whol_batch where whol_id = #{wholId}
+    </select>
+
+    <select id="selectByWholAndState" resultMap="WholBatchMap">
+        select <include refid="Base_Column_List"/>
+        from whol_batch
+        where whol_id = #{wholId}
+        <if test="state != null">
+            and state = #{state}
+        </if>
+    </select>
+
+    <select id="selectByWholAndStatePaged" resultMap="WholBatchMap">
+        select <include refid="Base_Column_List"/>
+        from whol_batch
+        where whol_id = #{wholId}
+        <if test="state != null"> and state = #{state}</if>
+        <choose>
+            <when test="sortBy == 'batch_date'">order by batch_date</when>
+            <when test="sortBy == 'batch_id'">order by batch_id</when>
+            <otherwise>order by wb_id</otherwise>
+        </choose>
+        <choose>
+            <when test="order == 'desc'"> desc</when>
+            <otherwise> asc</otherwise>
+        </choose>
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="countByWholAndState" resultType="int">
+        select count(1) from whol_batch where whol_id = #{wholId}
+        <if test="state != null"> and state = #{state}</if>
+    </select>
+
+    <update id="updateState">
+        update whol_batch set state = #{state} where wb_id = #{wbId}
+    </update>
+
+    <!-- 上游(屠宰)查看下游(批发)待确认列表，按批发企业名称模糊 -->
+    <select id="selectForUpstreamConfirmBySlau" resultType="map">
+        select wb.*, ni.name as downstreamName, sb.batch_id as upstreamBatchId, wb.wb_id as id
+        from whol_batch wb
+        join node_info ni on ni.node_id = wb.whol_id
+        left join slau_batch sb on sb.sb_id = wb.sb_id
+        where wb.sb_id in (
+            select sb.sb_id from slau_batch sb where sb.slau_id = #{slauId} and sb.state = 2
+        )
+        <if test="state != null"> and wb.state = #{state}</if>
+        <if test="name != null and name != ''"> and ni.name like concat('%', #{name}, '%')</if>
+        order by wb.wb_id desc
+        limit #{limit} offset #{offset}
+    </select>
+    <select id="countForUpstreamConfirmBySlau" resultType="int">
+        select count(1)
+        from whol_batch wb
+        join node_info ni on ni.node_id = wb.whol_id
+        where wb.sb_id in (
+            select sb.sb_id from slau_batch sb where sb.slau_id = #{slauId} and sb.state = 2
+        )
+        <if test="state != null"> and wb.state = #{state}</if>
+        <if test="name != null and name != ''"> and ni.name like concat('%', #{name}, '%')</if>
+    </select>
+
+    <insert id="insert" parameterType="com.gdou.suyuan1.entity.WholBatch" useGeneratedKeys="true" keyProperty="wbId">
+        insert into whol_batch (batch_id, whol_id, sb_id, type, batch_date, state)
+        values (#{batchId}, #{wholId}, #{sbId}, #{type}, #{batchDate}, #{state})
+    </insert>
+
+    <update id="updateById" parameterType="com.gdou.suyuan1.entity.WholBatch">
+        update whol_batch
+        <set>
+            <if test="batchId != null">batch_id = #{batchId},</if>
+            <if test="wholId != null">whol_id = #{wholId},</if>
+            <if test="sbId != null">sb_id = #{sbId},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="batchDate != null">batch_date = #{batchDate},</if>
+            <if test="state != null">state = #{state},</if>
+        </set>
+        where wb_id = #{wbId}
+    </update>
+
+    <delete id="deleteById" parameterType="int">
+        delete from whol_batch where wb_id = #{wbId}
+    </delete>
+
+    <select id="getMaxBatchIdByPrefix" parameterType="string" resultType="string">
+        select MAX(batch_id) 
+        from whol_batch 
+        where batch_id like CONCAT(#{prefix}, '%')
+    </select>
+</mapper>
+

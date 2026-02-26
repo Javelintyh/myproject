@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.gdou.suyuan1.mapper.UnifiedBatchMapper">
+
+    <!-- 查询所有批号（从统一视图） -->
+    <select id="selectAllBatches" resultType="map">
+        SELECT 
+            batch_type,
+            batch_pk,
+            batch_id,
+            type,
+            batch_date,
+            state,
+            enterprise_id,
+            enterprise_name,
+            enterprise_code,
+            enterprise_type,
+            state_text,
+            cert_id,
+            test_name,
+            source_id,
+            create_time
+        FROM v_all_batches
+        WHERE 1=1
+        <if test="batchType != null and batchType != ''">
+            AND batch_type = #{batchType}
+        </if>
+        <if test="enterpriseId != null">
+            AND enterprise_id = #{enterpriseId}
+        </if>
+        <if test="state != null">
+            AND state = #{state}
+        </if>
+        ORDER BY create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 统计批号数量 -->
+    <select id="countAllBatches" resultType="int">
+        SELECT COUNT(1)
+        FROM v_all_batches
+        WHERE 1=1
+        <if test="batchType != null and batchType != ''">
+            AND batch_type = #{batchType}
+        </if>
+        <if test="enterpriseId != null">
+            AND enterprise_id = #{enterpriseId}
+        </if>
+        <if test="state != null">
+            AND state = #{state}
+        </if>
+    </select>
+
+    <!-- 按企业ID查询批号 -->
+    <select id="selectByEnterpriseId" resultType="map">
+        SELECT *
+        FROM v_all_batches
+        WHERE enterprise_id = #{enterpriseId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 按批号类型查询 -->
+    <select id="selectByBatchType" resultType="map">
+        SELECT *
+        FROM v_all_batches
+        WHERE batch_type = #{batchType}
+        ORDER BY create_time DESC
+    </select>
+
+</mapper>
+
